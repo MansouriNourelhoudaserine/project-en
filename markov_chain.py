@@ -8,15 +8,40 @@ from params import P, PI0, STATES
 P = np.array(P, float)
 
 
+
 def estimate_matrix(days):
-    """days: list of paths, e.g. [['O','C','C','F'], ...] (real survey)."""
+    """Estimate transition probabilities from observed student paths."""
+
+    if not days:
+        raise ValueError("No observed paths provided")
+
     N = np.zeros((len(STATES), len(STATES)))
-    for d in days:
-        for a, b in zip(d, d[1:]):
-            N[STATES.index(a), STATES.index(b)] += 1
-    if (N.sum(axis=1) == 0).any():
-        raise ValueError("A state has no observed transition")
+    state_index = {state: i for i, state in enumerate(STATES)}
+
+    for day_number, path in enumerate(days, start=1):
+
+        if not path:
+            raise ValueError(f"Path {day_number} is empty")
+
+        for state in path:
+            if state not in state_index:
+                raise ValueError(f"Unknown state: {state}")
+
+        for a, b in zip(path, path[1:]):
+            N[state_index[a], state_index[b]] += 1
+
+    missing = [
+        STATES[i] for i in range(len(STATES))
+        if N[i].sum() == 0
+    ]
+
+    if missing:
+        raise ValueError(
+            f"No observed transitions from states: {missing}"
+        )
+
     return N / N.sum(axis=1, keepdims=True)
+
 
 
 def graph(P=P):
